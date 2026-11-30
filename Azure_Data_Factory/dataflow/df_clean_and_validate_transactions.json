@@ -1,0 +1,111 @@
+{
+	"name": "df_clean_and_validate_transactions",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_blob_transactions",
+						"type": "DatasetReference"
+					},
+					"name": "srcRawTransactions"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_blob_accounts",
+						"type": "DatasetReference"
+					},
+					"name": "srcAccountsMaster"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_sql_Fact_transactions",
+						"type": "DatasetReference"
+					},
+					"name": "SinkToAzureSQL"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_blob_exceptions",
+						"type": "DatasetReference"
+					},
+					"name": "SinkToExceptionsBlob"
+				}
+			],
+			"transformations": [
+				{
+					"name": "CleanAndFormatColumns"
+				},
+				{
+					"name": "ValidateAccountFK"
+				},
+				{
+					"name": "ApplyBusinessRules"
+				},
+				{
+					"name": "RouteValidAndExceptions"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          transaction_id as string,",
+				"          account_id as string,",
+				"          transaction_date as string,",
+				"          transaction_type as string,",
+				"          amount as string,",
+				"          channel as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> srcRawTransactions",
+				"source(output(",
+				"          account_id as string,",
+				"          branch_id as string,",
+				"          account_type as string,",
+				"          opened_date as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> srcAccountsMaster",
+				"srcRawTransactions derive(transaction_type = upper(trim(transaction_type)),",
+				"          amount = toDecimal(amount, 18, 2),",
+				"          channel = upper(trim(channel))) ~> CleanAndFormatColumns",
+				"CleanAndFormatColumns, srcAccountsMaster exists(srcRawTransactions@account_id == srcAccountsMaster@account_id,",
+				"     negate:false,",
+				"     broadcast: 'auto')~> ValidateAccountFK",
+				"ValidateAccountFK derive(rejection_reason = iif(isNull(transaction_id) || trim(transaction_id) == '', 'Missing Transaction ID',\r",
+				"iif(isNull(account_id) || trim(account_id) == '', 'Missing Account ID',\r",
+				"iif(!(in(['CREDIT', 'DEBIT'], transaction_type)), 'Invalid Transaction Type',\r",
+				"iif(isNull(amount) || amount <= 0, 'Invalid Amount (<=0 or Null)',\r",
+				"iif(!(in(['CARD', 'ATM', 'UPI', 'TRANSFER'], channel)), 'Invalid Channel', toString(null()))))))) ~> ApplyBusinessRules",
+				"ApplyBusinessRules split(isNull(rejection_reason),",
+				"     disjoint: false) ~> RouteValidAndExceptions@(CleanRecords, ExceptionRecords)",
+				"RouteValidAndExceptions@CleanRecords sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          transaction_id as string,",
+				"          account_id as string,",
+				"          transaction_date as date,",
+				"          transaction_type as string,",
+				"          amount as decimal(18,2),",
+				"          channel as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError') ~> SinkToAzureSQL",
+				"RouteValidAndExceptions@ExceptionRecords sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> SinkToExceptionsBlob"
+			]
+		}
+	}
+}

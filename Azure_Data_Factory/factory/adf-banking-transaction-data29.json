@@ -1,0 +1,16 @@
+{
+	"name": "adf-banking-transaction-data29",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "e984f689-139c-48a6-9ebc-13820c816b77",
+		"tenantId": "04f5fd6e-3b1e-4c70-81ca-c7930e831e46"
+	}
+}

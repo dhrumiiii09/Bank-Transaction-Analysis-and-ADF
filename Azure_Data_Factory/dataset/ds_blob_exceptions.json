@@ -1,0 +1,24 @@
+{
+	"name": "ds_blob_exceptions",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_blob_banking",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobStorageLocation",
+				"fileName": "exceptions_transactions.csv",
+				"container": "exceptions"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}
