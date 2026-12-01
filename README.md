@@ -45,7 +45,7 @@ The project follows an end-to-end data processing approach, combining Python, Az
 5. **Data Transformation:** The Mapping Data Flow named `df_clean_and_validation` applies cleaning, account validation, and business rules.
 6. **Azure SQL Database:** Stores the processed data in branch, account, date, and transaction tables.
 7. **SQL:** Performs data validation, referential integrity checks, branch-wise analysis, daily credit and debit calculations, high-activity account analysis, and reconciliation.
-8. **Power BI:** Serves as the planned reporting layer for presenting transaction summaries, branch performance, daily movement, and data quality results.
+8. **Power BI:** Serves as the planned reporting layer for presenting transaction summaries, branch performance, account performance.
 
 ## Data Warehouse Design
 
